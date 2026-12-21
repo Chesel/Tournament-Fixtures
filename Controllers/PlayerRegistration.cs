@@ -275,6 +275,12 @@ namespace Tounaent_Fixtures.Controllers
                     .Where(d => d.DistictId == tournament.DistictId).FirstOrDefaultAsync();
             }
 
+            if (!IsEmailOtpVerified(model.Email))
+            {
+                ModelState.AddModelError("Email", "Please verify your email with the OTP before registering.");
+                return View(model);
+            }
+
             if (category == null)
             {
                 ModelState.AddModelError("CatId", "No matching category found.");
@@ -420,6 +426,7 @@ namespace Tounaent_Fixtures.Controllers
                 successMessage += " (Registration saved, but the confirmation email could not be sent - contact the organizer if you don't receive it.)";
             }
 
+            Session.Remove(OtpVerifiedKey);
             TempData["Success"] = successMessage;
 
             return RedirectToAction("Register", new { token = token });
@@ -568,6 +575,206 @@ namespace Tounaent_Fixtures.Controllers
             table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(value1 ?? "", normalFont)) { Padding = 4 });
             table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(label2, boldFont)) { Padding = 4 });
             table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(value2 ?? "", normalFont)) { Padding = 4 });
+        }
+
+        // ---------------------------------------------------------------------------------
+        // Email OTP verification (stored in Session, only a hash of the code is kept)
+        // ---------------------------------------------------------------------------------
+        private const string OtpHashKey = "Otp_Hash";
+        private const string OtpEmailKey = "Otp_Email";
+        private const string OtpExpiryKey = "Otp_Expiry";
+        private const string OtpAttemptsKey = "Otp_Attempts";
+        private const string OtpLastSentKey = "Otp_LastSent";
+        private const string OtpVerifiedKey = "Otp_Verified_Email";
+        private const int OtpValidMinutes = 10;
+        private const int OtpResendSeconds = 60;
+        private const int OtpMaxAttempts = 5;
+
+        // Local diagnostic log: App_Data\otp.log. Never writes the OTP code itself.
+        private static void OtpLog(string message)
+        {
+            try
+            {
+                var logPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App_Data", "otp.log");
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(logPath));
+                System.IO.File.AppendAllText(logPath,
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+            }
+            catch
+            {
+                // Logging must never break the request.
+            }
+        }
+
+        private static string NormalizeEmail(string email)
+        {
+            return (email ?? "").Trim().ToLowerInvariant();
+        }
+
+        private static string HashOtp(string otp, string email)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var bytes = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(email + "|" + otp));
+                return Convert.ToBase64String(bytes);
+            }
+        }
+
+        private bool IsEmailOtpVerified(string email)
+        {
+            var verified = Session[OtpVerifiedKey] as string;
+            return verified != null && verified == NormalizeEmail(email);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> SendOtp(string email)
+        {
+            email = NormalizeEmail(email);
+            OtpLog("SendOtp requested for " + email);
+            try
+            {
+                var addr = new MailAddress(email);
+                if (!string.Equals(addr.Address, email, StringComparison.OrdinalIgnoreCase)) throw new FormatException();
+            }
+            catch
+            {
+                OtpLog("SendOtp rejected: invalid email address '" + email + "'");
+                return Json(new { success = false, message = "Enter a valid email address." });
+            }
+
+            var lastSent = Session[OtpLastSentKey] as DateTime?;
+            if (lastSent.HasValue && (DateTime.UtcNow - lastSent.Value).TotalSeconds < OtpResendSeconds)
+            {
+                OtpLog("SendOtp rejected: resend requested too soon for " + email);
+                return Json(new { success = false, message = "Please wait a minute before requesting another OTP." });
+            }
+
+            var buffer = new byte[4];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(buffer);
+            }
+            var otp = (BitConverter.ToUInt32(buffer, 0) % 1000000).ToString("D6");
+
+            Session[OtpHashKey] = HashOtp(otp, email);
+            Session[OtpEmailKey] = email;
+            Session[OtpExpiryKey] = DateTime.UtcNow.AddMinutes(OtpValidMinutes);
+            Session[OtpAttemptsKey] = 0;
+            Session[OtpLastSentKey] = DateTime.UtcNow;
+            Session.Remove(OtpVerifiedKey);
+
+            try
+            {
+                await SendOtpEmailAsync(email, otp);
+                OtpLog("SendOtp OK: SMTP accepted the message for " + email);
+            }
+            catch (Exception ex)
+            {
+                OtpLog("SendOtp FAILED for " + email + ": " + ex);
+                Session.Remove(OtpHashKey);
+                Session.Remove(OtpLastSentKey);
+                try
+                {
+                    var logPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App_Data", "email_errors.log");
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(logPath));
+                    System.IO.File.AppendAllText(logPath,
+                        $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Failed to send OTP to {email}: {ex}{Environment.NewLine}{Environment.NewLine}");
+                }
+                catch { }
+                return Json(new { success = false, message = "Could not send the OTP email. Please try again." });
+            }
+
+            return Json(new { success = true, message = "OTP sent to " + email + ". It is valid for " + OtpValidMinutes + " minutes." });
+        }
+
+        [HttpPost]
+        public ActionResult VerifyOtp(string email, string otp)
+        {
+            email = NormalizeEmail(email);
+            otp = (otp ?? "").Trim();
+
+            OtpLog("VerifyOtp requested for " + email);
+            var storedHash = Session[OtpHashKey] as string;
+            var storedEmail = Session[OtpEmailKey] as string;
+            var expiry = Session[OtpExpiryKey] as DateTime?;
+
+            if (storedHash == null || storedEmail != email)
+            {
+                OtpLog("VerifyOtp rejected: no OTP in session for " + email + " (session expired or different email)");
+                return Json(new { success = false, message = "Please request an OTP for this email first." });
+            }
+            if (!expiry.HasValue || DateTime.UtcNow > expiry.Value)
+            {
+                OtpLog("VerifyOtp rejected: OTP expired for " + email);
+                Session.Remove(OtpHashKey);
+                return Json(new { success = false, message = "The OTP has expired. Please request a new one." });
+            }
+
+            var attempts = (Session[OtpAttemptsKey] as int?) ?? 0;
+            if (attempts >= OtpMaxAttempts)
+            {
+                OtpLog("VerifyOtp rejected: too many attempts for " + email);
+                Session.Remove(OtpHashKey);
+                return Json(new { success = false, message = "Too many wrong attempts. Please request a new OTP." });
+            }
+
+            if (HashOtp(otp, email) != storedHash)
+            {
+                Session[OtpAttemptsKey] = attempts + 1;
+                OtpLog("VerifyOtp wrong code for " + email + " (attempt " + (attempts + 1) + ")");
+                return Json(new { success = false, message = "Incorrect OTP. Please try again." });
+            }
+
+            OtpLog("VerifyOtp OK for " + email);
+            Session[OtpVerifiedKey] = email;
+            Session.Remove(OtpHashKey);
+            Session.Remove(OtpAttemptsKey);
+            return Json(new { success = true, message = "Email verified." });
+        }
+
+        // Lets the page re-enable the Register button after a failed submit re-renders the form.
+        [HttpGet]
+        public ActionResult OtpStatus(string email)
+        {
+            return Json(new { verified = IsEmailOtpVerified(email) }, JsonRequestBehavior.AllowGet);
+        }
+
+        private async Task SendOtpEmailAsync(string toEmail, string otp)
+        {
+            var smtpServer = _config["EmailSettings:SmtpServer"];
+            var port = int.Parse(_config["EmailSettings:Port"]);
+            var fromEmail = _config["EmailSettings:FromEmail"];
+            var fromPassword = _config["EmailSettings:FromPassword"];
+
+            using (var smtpClient = new SmtpClient(smtpServer)
+            {
+                Port = port,
+                Credentials = new NetworkCredential(fromEmail, fromPassword),
+                EnableSsl = true
+            })
+            using (var mailMessage = new MailMessage
+            {
+                From = new MailAddress(fromEmail, "TNTA Online Registration"),
+                Subject = "Your registration verification code: " + otp,
+                IsBodyHtml = false,
+                Body = "Hello,\r\n\r\n" +
+                       "Your verification code for the tournament online registration is: " + otp + "\r\n\r\n" +
+                       "This code is valid for " + OtpValidMinutes + " minutes. Enter it on the registration page to continue.\r\n\r\n" +
+                       "If you did not request this code, you can safely ignore this email.\r\n\r\n" +
+                       "TamilNadu Taekwondo Association (Reg)"
+            })
+            {
+                var html = "<div style='font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222'>" +
+                           "<p>Hello,</p>" +
+                           "<p>Your verification code for the tournament online registration is:</p>" +
+                           "<p style='font-size:26px;font-weight:bold;letter-spacing:4px;margin:12px 0'>" + otp + "</p>" +
+                           "<p>This code is valid for " + OtpValidMinutes + " minutes. Enter it on the registration page to continue.</p>" +
+                           "<p style='color:#666'>If you did not request this code, you can safely ignore this email.</p>" +
+                           "<p>TamilNadu Taekwondo Association (Reg)</p></div>";
+                mailMessage.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, null, "text/html"));
+                mailMessage.To.Add(toEmail);
+                await smtpClient.SendMailAsync(mailMessage);
+            }
         }
 
         private async Task SendEmailAsync(string toEmail, PlayerViewModel model, string tournamentName, string Remarks, string WeighCatName, byte[] pdfBytes = null)

@@ -1,5 +1,5 @@
 ﻿@model Tounaent_Fixtures.Models.PlayerViewModel
-    
+
 @{
     string Title = "Online Registration - " + ViewData["TournamentName"];
     if (Model.TournamentId == 16) {
@@ -13,40 +13,132 @@
     ViewBag.HideNavigation = true;
 }
 
-<!-- First row: Tournament name + date -->
-<div class="text-center mb-2">
+<style>
+    body { background-color: #f3f6fb; }
+
+    .reg-header {
+        background: #ffffff;
+        color: #1f2d4d;
+        border: 1px solid #e3e9f4;
+        border-top: 4px solid #8fb0e6;
+        border-radius: 16px;
+        padding: 22px 20px;
+        margin: 16px 0 24px;
+        box-shadow: 0 2px 10px rgba(20, 40, 90, 0.06);
+    }
+    .reg-header h2 { font-weight: 700; margin-bottom: 4px; }
+    .reg-header .reg-date { color: #5a6a88; font-size: .95rem; margin-bottom: 0; }
+    .reg-header .reg-venue { font-weight: 500; margin: 0; color: #33405a; }
+    .reg-header .reg-org { color: #5a6a88; font-size: 1rem; margin: 12px 0 0; }
+    .reg-logo {
+        width: 90px; height: 90px; object-fit: contain;
+        background: #fff; border: 1px solid #e3e9f4; border-radius: 50%; padding: 6px;
+    }
+    .reg-logo-spacer { width: 90px; }
+
+    .reg-card {
+        background: #fff;
+        border: 0;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 4px 16px rgba(20, 40, 90, 0.08);
+        margin-bottom: 24px;
+    }
+    .reg-section-title {
+        font-size: .8rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #4a78c2;
+        border-bottom: 2px solid #eaf0fa;
+        padding-bottom: 8px;
+        margin: 8px 0 4px;
+    }
+    .reg-card .form-label { font-weight: 600; font-size: .9rem; color: #33405a; margin-bottom: 4px; }
+    .reg-card .form-control, .reg-card .form-select {
+        border-radius: 10px;
+        border: 1px solid #d5dcea;
+        padding: 10px 12px;
+    }
+    .reg-card .form-control:focus {
+        border-color: #1e6fd9;
+        box-shadow: 0 0 0 .2rem rgba(30, 111, 217, .15);
+    }
+    .reg-card .form-control[readonly] { background-color: #f1f4fa; }
+    .reg-card textarea.form-control { min-height: 90px; }
+
+    .reg-gender { display: flex; gap: 12px; flex-wrap: wrap; }
+    .reg-gender .form-check {
+        border: 1px solid #d5dcea; border-radius: 10px;
+        padding: 8px 14px 8px 38px; margin: 0;
+    }
+
+    .reg-photo-wrap { display: flex; align-items: center; justify-content: center; }
+    .reg-photo {
+        position: relative; width: 150px; height: 150px;
+    }
+    .reg-photo label {
+        cursor: pointer; width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px dashed #9db4e0; border-radius: 12px;
+        background: #f7faff; text-align: center; color: #33405a;
+        transition: background .15s, border-color .15s;
+    }
+    .reg-photo label:hover { background: #eaf1ff; border-color: #1e6fd9; }
+
+    .reg-submit .btn-primary {
+        background: #3d78d6;
+        border: 0; border-radius: 999px;
+        padding: 12px 56px; font-weight: 600;
+        box-shadow: 0 3px 8px rgba(61, 120, 214, .22);
+    }
+    .reg-submit .btn-primary:disabled { opacity: .55; box-shadow: none; }
+    .reg-submit .reg-hint { font-size: .85rem; color: #7a879e; margin-top: 8px; }
+
+    .reg-otp-row { margin-top: 10px; display: none; }
+    .reg-otp-msg { font-size: .85rem; margin-top: 6px; min-height: 1.1em; }
+
+    .reg-closed {
+        background: #fff; border-radius: 16px; padding: 32px 20px;
+        box-shadow: 0 4px 16px rgba(20, 40, 90, 0.08);
+    }
+    .reg-footer {
+        text-align: center; padding: 12px; margin-top: 8px;
+        background: #e9eef7; color: #5a6a88; border-radius: 12px; font-size: .9rem;
+    }
+    .reg-footer p { margin: 0; }
+</style>
+
+<!-- Header: tournament, date, logos, venue, organiser -->
+<div class="reg-header text-center">
     <h2>@ViewData["TournamentName"]</h2>
-    <h6>Date : @ViewData["Date"]</h6>
-</div>
+    <p class="reg-date">Date : @ViewData["Date"]</p>
 
-<!-- Second row: logo1 | venue | logo2 -->
-<div class="d-flex justify-content-between align-items-center mb-2">
-    @if (ViewData["Logo1"] != null)
-    {
-        <img src="@ViewData["Logo1"]" alt="Logo1" style="width: 100px; height: 100px; object-fit: contain;" />
-    }
-    else
-    {
-        <div style="width: 100px;"></div>
-    }
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        @if (ViewData["Logo1"] != null)
+        {
+            <img class="reg-logo" src="@ViewData["Logo1"]" alt="Logo1" />
+        }
+        else
+        {
+            <div class="reg-logo-spacer"></div>
+        }
 
-    <div class="text-center flex-fill">
-        <h5>@ViewData["Venue"]</h5>
+        <div class="text-center flex-fill px-2">
+            <h5 class="reg-venue">@ViewData["Venue"]</h5>
+        </div>
+
+        @if (ViewData["Logo2"] != null)
+        {
+            <img class="reg-logo" src="@ViewData["Logo2"]" alt="Logo2" />
+        }
+        else
+        {
+            <div class="reg-logo-spacer"></div>
+        }
     </div>
 
-    @if (ViewData["Logo2"] != null)
-    {
-        <img src="@ViewData["Logo2"]" alt="Logo2" style="width: 100px; height: 100px; object-fit: contain;" />
-    }
-    else
-    {
-        <div style="width: 100px;"></div>
-    }
-</div>
-
-<!-- Third row: Organised by -->
-<div class="text-center mb-4">
-    <h4>Organised by : @ViewData["Organization"]</h4>
+    <p class="reg-org">Organised by : @ViewData["Organization"]</p>
 </div>
 
 @if (TempData["Success"] != null)
@@ -80,64 +172,72 @@
     @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
     if (Convert.ToString(ViewData["TournamentStatus"]) == "True")
     {
-        <div class="row g-3">
-            @Html.HiddenFor(m => m.TournamentId)
+        <div class="reg-card">
+            <div class="row g-3">
+                @Html.HiddenFor(m => m.TournamentId)
 
-            <div class="col-md-6">
-                <div class="form-group mb-3">
-                    @Html.LabelFor(m => m.Name, new { @class = "form-label" })
-                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger" })
+                <div class="col-12">
+                    <div class="reg-section-title">Player Details</div>
                 </div>
 
-                <div class="form-group mb-3">
-                    @Html.LabelFor(m => m.FatherName, new { @class = "form-label" })
-                    @Html.TextBoxFor(m => m.FatherName, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(m => m.FatherName, "", new { @class = "text-danger" })
-                </div>
-            </div>
-
-            <!-- Right Column: Photo Upload + Preview -->
-            <div class="col-md-6 d-flex align-items-center justify-content-center">
-                <div class="form-group position-relative text-center" style="width: 150px; height: 150px;">
-                    <!-- Upload Area -->
-                    <label for="photoInput" id="uploadLabel" style="cursor: pointer; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border: 2px dashed #ccc; border-radius: 8px;">
-                        <div id="uploadIcon">
-                            <i class="fas fa-upload fa-2x text-primary"></i>
-                            <div style="font-size: 0.9rem;">Upload Photo</div>
-                        </div>
-                        <img id="photoPreview" src="#" alt="Preview"
-                             style="display:none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
-                    </label>
-
-                    <!-- Hidden File Input -->
-                    <input type="file" name="PhotoFile" id="photoInput" accept="image/*" style="display:none;" />
-                    @Html.ValidationMessageFor(m => m.PhotoFile, "", new { @class = "text-danger" })
-                </div>
-            </div>
-
-            <!-- Gender -->
-            <div class="col-md-6">
-                <label class="form-label">Gender</label>
-                @foreach (var gender in Model.GenderOptions.Where(g => g.Value == "1" || g.Value == "2"))
-                {
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input gender-radio"
-                               type="radio"
-                               name="GenderId"
-                               value="@gender.Value"
-                               id="gender_@gender.Value"
-                               @(Model.GenderId.ToString() == gender.Value ? "checked" : "") />
-                        <label class="form-check-label" for="gender_@gender.Value">@gender.Text</label>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        @Html.LabelFor(m => m.Name, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger" })
                     </div>
-                }
-                @Html.ValidationMessageFor(m => m.GenderId, "", new { @class = "text-danger" })
-            </div>
 
-            <!-- DOB -->
-            <div class="col-md-6">
-                <div class="d-flex align-items-center">
-                    <label for="dob" class="form-label me-2 mb-0" style="min-width: 120px;">Date of Birth</label>
+                    <div class="form-group mb-3">
+                        @Html.LabelFor(m => m.FatherName, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.FatherName, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(m => m.FatherName, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+                <!-- Right Column: Photo Upload + Preview -->
+                <div class="col-md-6 reg-photo-wrap">
+                    <div class="form-group text-center">
+                        <div class="reg-photo mx-auto">
+                            <!-- Upload Area -->
+                            <label for="photoInput" id="uploadLabel">
+                                <div id="uploadIcon">
+                                    <i class="fas fa-upload fa-2x text-primary"></i>
+                                    <div style="font-size: 0.9rem;">Upload Photo</div>
+                                </div>
+                                <img id="photoPreview" src="#" alt="Preview"
+                                     style="display:none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+                            </label>
+
+                            <!-- Hidden File Input -->
+                            <input type="file" name="PhotoFile" id="photoInput" accept="image/*" style="display:none;" />
+                        </div>
+                        @Html.ValidationMessageFor(m => m.PhotoFile, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+                <!-- Gender -->
+                <div class="col-md-6">
+                    <label class="form-label">Gender</label>
+                    <div class="reg-gender">
+                        @foreach (var gender in Model.GenderOptions.Where(g => g.Value == "1" || g.Value == "2"))
+                        {
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input gender-radio"
+                                       type="radio"
+                                       name="GenderId"
+                                       value="@gender.Value"
+                                       id="gender_@gender.Value"
+                                       @(Model.GenderId.ToString() == gender.Value ? "checked" : "") />
+                                <label class="form-check-label" for="gender_@gender.Value">@gender.Text</label>
+                            </div>
+                        }
+                    </div>
+                    @Html.ValidationMessageFor(m => m.GenderId, "", new { @class = "text-danger" })
+                </div>
+
+                <!-- DOB -->
+                <div class="col-md-6">
+                    <label for="dob" class="form-label">Date of Birth</label>
                     @if (Model.TournamentId == 16)
                     {
                         <input id="dob" name="Dob" class="form-control" type="date" value="@DateTime.Today.ToString(@"yyyy-MM-dd")"
@@ -157,121 +257,137 @@
                         @Html.ValidationMessageFor(m => m.Dob, "", new { @class = "text-danger" })
                     }
                 </div>
-            </div>
 
-            <!-- Category -->
-            <div class="col-md-6">
-                <label class="form-label">Category</label>
-                <input type="text" id="categoryName" class="form-control" readonly />
-                <input type="hidden" id="CatId" name="CatId" />
-            </div>
-
-            <!-- Weight Category -->
-            <div class="col-md-6">
-                <label class="form-label">Weight Category</label>
-                <select name="WeightCatId" class="form-control" id="weightCatDropdown">
-                    <option value="">-- Select Weight Category --</option>
-                </select>
-                @Html.ValidationMessageFor(m => m.WeightCatId, "", new { @class = "text-danger" })
-            </div>
-            <div class="mb-3" id="weightField" style="display: none;">
-                <label class="form-label">Weight</label>
-                @Html.TextBoxFor(m => m.weight, new { @class = "form-control", id = "weight" })
-                @Html.ValidationMessageFor(m => m.weight, "", new { @class = "text-danger" })
-            </div>
-
-            <!-- District (readonly) -->
-            <div class="col-md-6">
-                <label class="form-label">District</label>
-
-                @if (Model.MatchType == "State")
-                {
-                    <select name="DistictId" class="form-control" id="districtDropdown">
-                        <option value="">-- Select District --</option>
-                        @foreach (var District in Model.DistrictOptions)
-                        {
-                            <option value="@District.Value">@District.Text</option>
-                        }
-                    </select>
-                }
-                else
-                {
-                    <input type="text" class="form-control" value="@Model.DistrictName" readonly />
-                }
-
-                <input type="hidden" id="districtId" value="@Model.DistictId" />
-            </div>
-
-            <!-- Club Dropdown -->
-            <div class="col-md-6">
-                <label class="form-label">Club Name</label>
-                @if (Model.MatchType == "State")
-                {
-                    @Html.TextBoxFor(m => m.ClubName, new { @class = "form-control" })
-                    @Html.ValidationMessageFor(m => m.ClubName, "", new { @class = "text-danger" })
-                }
-                else
-                {
-                    <select name="ClubId" class="form-control" id="clubDropdown">
-                        <option value="">-- Select Club --</option>
-                        @foreach (var club in Model.ClubOptions)
-                        {
-                            <option value="@club.Value">@club.Text</option>
-                        }
-                    </select>
-                }
-                @Html.ValidationMessageFor(m => m.ClubId, "", new { @class = "text-danger" })
-            </div>
-
-            <div class="col-md-6">
-                @Html.LabelFor(m => m.Address, new { @class = "form-label" })
-                @Html.TextAreaFor(m => m.Address, new { @class = "form-control" })
-            </div>
-            <div class="col-md-6">
-                @Html.LabelFor(m => m.MobileNo, new { @class = "form-label" })
-                @Html.TextBoxFor(m => m.MobileNo, new { @class = "form-control" })
-                @Html.ValidationMessageFor(m => m.MobileNo, "", new { @class = "text-danger" })
-            </div>
-            <div class="form-group">
-                <label for="AdharNumb">Aadhaar Number</label>
-                @Html.TextBoxFor(m => m.AdharNumb, new { @class = "form-control", maxlength = "12" })
-                @Html.ValidationMessageFor(m => m.AdharNumb, "", new { @class = "text-danger" })
-            </div>
-
-            <div class="col-md-6">
-                @Html.LabelFor(m => m.Email, new { @class = "form-label" })
-                @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", required = "required" })
-                @* @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" }) *@
-            </div>
-            <div class="col-md-12 text-center">
-                <div id="loader" style="display:none; text-align:center; margin-bottom:10px;">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <div>Please wait...</div>
+                <div class="col-12">
+                    <div class="reg-section-title">Category &amp; Club</div>
                 </div>
 
-                <div class="col-md-12 text-center">
-                    <button id="registerButton" type="submit" class="btn btn-primary mt-3 px-5">Register</button>
+                <!-- Category -->
+                <div class="col-md-6">
+                    <label class="form-label">Category</label>
+                    <input type="text" id="categoryName" class="form-control" readonly />
+                    <input type="hidden" id="CatId" name="CatId" />
+                </div>
+
+                <!-- Weight Category -->
+                <div class="col-md-6">
+                    <label class="form-label">Weight Category</label>
+                    <select name="WeightCatId" class="form-control" id="weightCatDropdown">
+                        <option value="">-- Select Weight Category --</option>
+                    </select>
+                    @Html.ValidationMessageFor(m => m.WeightCatId, "", new { @class = "text-danger" })
+                </div>
+                <div class="col-md-6" id="weightField" style="display: none;">
+                    <label class="form-label">Weight</label>
+                    @Html.TextBoxFor(m => m.weight, new { @class = "form-control", id = "weight" })
+                    @Html.ValidationMessageFor(m => m.weight, "", new { @class = "text-danger" })
+                </div>
+
+                <!-- District (readonly) -->
+                <div class="col-md-6">
+                    <label class="form-label">District</label>
+
+                    @if (Model.MatchType == "State")
+                    {
+                        <select name="DistictId" class="form-control" id="districtDropdown">
+                            <option value="">-- Select District --</option>
+                            @foreach (var District in Model.DistrictOptions)
+                            {
+                                <option value="@District.Value">@District.Text</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input type="text" class="form-control" value="@Model.DistrictName" readonly />
+                    }
+
+                    <input type="hidden" id="districtId" value="@Model.DistictId" />
+                </div>
+
+                <!-- Club Dropdown -->
+                <div class="col-md-6">
+                    <label class="form-label">Club Name</label>
+                    @if (Model.MatchType == "State")
+                    {
+                        @Html.TextBoxFor(m => m.ClubName, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(m => m.ClubName, "", new { @class = "text-danger" })
+                    }
+                    else
+                    {
+                        <select name="ClubId" class="form-control" id="clubDropdown">
+                            <option value="">-- Select Club --</option>
+                            @foreach (var club in Model.ClubOptions)
+                            {
+                                <option value="@club.Value">@club.Text</option>
+                            }
+                        </select>
+                    }
+                    @Html.ValidationMessageFor(m => m.ClubId, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="col-12">
+                    <div class="reg-section-title">Contact &amp; Identity</div>
+                </div>
+
+                <div class="col-md-6">
+                    @Html.LabelFor(m => m.Address, new { @class = "form-label" })
+                    @Html.TextAreaFor(m => m.Address, new { @class = "form-control" })
+                </div>
+                <div class="col-md-6">
+                    @Html.LabelFor(m => m.MobileNo, new { @class = "form-label" })
+                    @Html.TextBoxFor(m => m.MobileNo, new { @class = "form-control" })
+                    @Html.ValidationMessageFor(m => m.MobileNo, "", new { @class = "text-danger" })
+                </div>
+                <div class="col-md-6 form-group">
+                    <label for="AdharNumb" class="form-label">Aadhaar Number</label>
+                    @Html.TextBoxFor(m => m.AdharNumb, new { @class = "form-control", maxlength = "12" })
+                    @Html.ValidationMessageFor(m => m.AdharNumb, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="col-md-6">
+                    @Html.LabelFor(m => m.Email, new { @class = "form-label" })
+                    <div class="input-group">
+                        @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", required = "required" })
+                        <button type="button" id="sendOtpBtn" class="btn btn-outline-primary">Send OTP</button>
+                    </div>
+                    @* @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" }) *@
+
+                    <div id="otpRow" class="reg-otp-row">
+                        <div class="input-group">
+                            <input type="text" id="otpCode" class="form-control" maxlength="6" inputmode="numeric"
+                                   autocomplete="one-time-code" placeholder="Enter 6-digit OTP" />
+                            <button type="button" id="verifyOtpBtn" class="btn btn-primary">Verify</button>
+                        </div>
+                    </div>
+                    <div id="otpMsg" class="reg-otp-msg"></div>
+                </div>
+
+                <div class="col-12 text-center reg-submit">
+                    <div id="loader" style="display:none; text-align:center; margin-bottom:10px;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <div>Please wait...</div>
+                    </div>
+
+                    <button id="registerButton" type="submit" class="btn btn-primary mt-3 px-5" disabled>Register</button>
+                    <div id="otpHint" class="reg-hint">Verify your email with the OTP to enable registration.</div>
                 </div>
             </div>
         </div>
     }
     else
     {
-        <div class="text-center flex-fill">
+        <div class="reg-closed text-center">
             <h2>Registration Closed. Pls contact Organizing secreatry for further details</h2>
         </div>
     }
-    <div>
-        <br />
-        <br />
-        <footer style="text-align: center; padding: 3px; background-color: dodgerblue;color: white;">
-            <p>
-                Copy Right Resevered : TamilNadu Taekwondo Association (Reg)
-            </p>
-        </footer>
-    </div>
+    <footer class="reg-footer">
+        <p>
+            Copy Right Resevered : TamilNadu Taekwondo Association (Reg)
+        </p>
+    </footer>
 }
 
 @section Scripts {
@@ -308,6 +424,111 @@
                     loader.style.display = "block";
                     registerButton.disabled = true;
                     registerButton.innerText = "Registering...";
+                });
+            }
+        });
+    </script>
+    <script>
+        // Email OTP: send, verify, then enable the Register button
+        $(document).ready(function () {
+            const $email = $("#Email");
+            const $send = $("#sendOtpBtn");
+            const $row = $("#otpRow");
+            const $otp = $("#otpCode");
+            const $verify = $("#verifyOtpBtn");
+            const $msg = $("#otpMsg");
+            const $reg = $("#registerButton");
+            const $hint = $("#otpHint");
+            let verifiedEmail = null;
+            let countdown = null;
+
+            function norm(v) { return (v || "").trim().toLowerCase(); }
+
+            function setMsg(text, ok) {
+                $msg.text(text).removeClass("text-success text-danger").addClass(ok ? "text-success" : "text-danger");
+            }
+
+            function setVerified(email) {
+                verifiedEmail = email;
+                $reg.prop("disabled", false);
+                $hint.hide();
+                $row.hide();
+                setMsg("Email verified.", true);
+                $send.text("Verified").prop("disabled", true);
+            }
+
+            function resetVerification() {
+                verifiedEmail = null;
+                $reg.prop("disabled", true);
+                $hint.show();
+                $row.hide();
+                $otp.val("");
+                $msg.text("");
+                if (!countdown) { $send.text("Send OTP").prop("disabled", false); }
+            }
+
+            function startCooldown(seconds) {
+                let left = seconds;
+                $send.prop("disabled", true).text("Resend in " + left + "s");
+                countdown = setInterval(function () {
+                    left--;
+                    if (left <= 0) {
+                        clearInterval(countdown);
+                        countdown = null;
+                        if (!verifiedEmail) { $send.text("Resend OTP").prop("disabled", false); }
+                    } else {
+                        $send.text("Resend in " + left + "s");
+                    }
+                }, 1000);
+            }
+
+            $email.on("input", function () {
+                if (verifiedEmail && norm($email.val()) !== verifiedEmail) { resetVerification(); }
+            });
+
+            $send.on("click", function () {
+                if (!$email[0].checkValidity() || !norm($email.val())) {
+                    setMsg("Enter a valid email address.", false);
+                    return;
+                }
+                $send.prop("disabled", true);
+                $.post("/PlayerRegistration/SendOtp", { email: $email.val() })
+                    .done(function (res) {
+                        setMsg(res.message, res.success);
+                        if (res.success) {
+                            $row.show();
+                            $otp.val("").focus();
+                            startCooldown(60);
+                        } else {
+                            $send.prop("disabled", false);
+                        }
+                    })
+                    .fail(function () {
+                        setMsg("Could not send the OTP. Please try again.", false);
+                        $send.prop("disabled", false);
+                    });
+            });
+
+            $verify.on("click", function () {
+                const code = $.trim($otp.val());
+                if (!/^\d{6}$/.test(code)) {
+                    setMsg("Enter the 6-digit OTP.", false);
+                    return;
+                }
+                $verify.prop("disabled", true);
+                $.post("/PlayerRegistration/VerifyOtp", { email: $email.val(), otp: code })
+                    .done(function (res) {
+                        if (res.success) { setVerified(norm($email.val())); }
+                        else { setMsg(res.message, false); }
+                    })
+                    .fail(function () { setMsg("Verification failed. Please try again.", false); })
+                    .always(function () { $verify.prop("disabled", false); });
+            });
+
+            // After a failed submit the page reloads; keep the Register button enabled if still verified.
+            if (norm($email.val())) {
+                $.get("/PlayerRegistration/OtpStatus", { email: $email.val() }, function (res) {
+                    if (res && res.verified) { setVerified(norm($email.val())); }
                 });
             }
         });
