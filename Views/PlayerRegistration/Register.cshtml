@@ -16,6 +16,10 @@
 <style>
     body { background-color: #f3f6fb; }
 
+    /* MVC renders an empty ValidationSummary box when there are no errors; hide it so it
+       does not show as a red rectangle. It still appears (red) when real errors exist. */
+    .validation-summary-valid { display: none; }
+
     .reg-header {
         background: #ffffff;
         color: #1f2d4d;
